@@ -1,27 +1,903 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Data Partitioning &amp; Consistent Hashing — Interactive Study Guide</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Partitioning & Consistent Hashing — Interactive Study Guide</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --purple: #c084fc;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+      font-size: 0.88em;
+      color: #e2e8f0;
+    }
+    pre {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin: 0.75rem 0;
+    }
+
+    /* Navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.8rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; color: #fff; display: flex; align-items: center; gap: 0.5rem; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 0.85rem; font-size: 0.85rem; }
+    .nav-links a { color: var(--muted); transition: color 0.15s; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+
+    /* Layout */
+    main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header.hero {
+      text-align: center;
+      padding: 2.5rem 1rem 2.75rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 3rem;
+    }
+    header.hero h1 { font-size: clamp(1.85rem, 4vw, 2.75rem); margin-bottom: 0.75rem; letter-spacing: -0.02em; }
+    header.hero p { color: var(--muted); max-width: 760px; margin: 0 auto 1.25rem; font-size: 1.03rem; }
+    .pill-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+    .pill {
+      font-size: 0.8rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    section { margin-bottom: 4rem; scroll-margin-top: 76px; }
+    section h2 { font-size: 1.55rem; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.6rem; }
+    section .subtitle { color: var(--muted); margin-bottom: 1.35rem; font-size: 0.96rem; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+
+    ul.clean, ol.clean {
+      padding-left: 1.2rem;
+      font-size: 0.91rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    ul.clean strong, ol.clean strong { color: #e2e8f0; }
+
+    .callout {
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid var(--accent);
+      padding: 0.85rem 1rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      margin-top: 0.9rem;
+    }
+    .callout-amber {
+      background: rgba(251, 191, 36, 0.08);
+      border-left-color: var(--amber);
+    }
+
+    /* Step cards */
+    .step-list { display: flex; flex-direction: column; gap: 0.85rem; }
+    .step-item {
+      display: flex;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      align-items: flex-start;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .step-content h3 { font-size: 1rem; color: #fff; margin-bottom: 0.25rem; }
+    .step-content p, .step-content ul { font-size: 0.89rem; color: var(--muted); }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.95rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #334155; }
+    .btn-primary { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-danger { background: rgba(251, 113, 133, 0.15); color: var(--rose); border-color: rgba(251, 113, 133, 0.4); }
+    .btn-danger:hover { background: rgba(251, 113, 133, 0.25); }
+    input[type="text"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.48rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+    /* Consistent Hashing Lab */
+    .lab-layout { display: grid; grid-template-columns: minmax(300px, 460px) 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 860px) { .lab-layout { grid-template-columns: 1fr; } }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem; align-items: center; }
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    .stat-box .val { font-size: 1.45rem; font-weight: 700; color: var(--accent); }
+    .stat-box .lbl { font-size: 0.78rem; color: var(--muted); }
+    .dist-bar-wrap { margin-bottom: 0.65rem; }
+    .dist-bar-head { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem; }
+    .dist-bar-bg { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .dist-bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    .key-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 0.75rem; }
+    .key-table th, .key-table td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); }
+    .key-table th { color: var(--muted); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 0.12rem 0.45rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-migrated { background: rgba(251, 191, 36, 0.2); color: var(--amber); }
+    .badge-stayed { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+
+    /* Videos Grid */
+    .video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1.25rem; }
+    .video-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .video-embed { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
+    .video-embed iframe {
+      position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    }
+    .video-body { padding: 1rem 1.15rem 1.2rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+    .video-meta { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--muted); }
+    .video-title { font-size: 1rem; font-weight: 600; color: #fff; line-height: 1.35; }
+    .video-desc { font-size: 0.86rem; color: var(--muted); flex: 1; }
+    .video-footer { margin-top: 0.5rem; display: flex; justify-content: space-between; align-items: center; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem 1.25rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
 </head>
 <body>
-<p style="font:16px system-ui;padding:2rem">Loading interactive study guide…</p>
-<script>
-(async function () {
-  try {
-    const binary = atob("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");
-    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    const page = await new Response(stream).text();
-    document.open();
-    document.write(page);
-    document.close();
-  } catch (error) {
-    document.body.textContent = "This browser could not load the study guide. Please use a modern browser.";
-    console.error(error);
-  }
-})();
-</script>
+
+  <nav>
+    <div class="nav-inner">
+      <div class="brand">⚙️ <span>DataPartitioning</span>.study</div>
+      <div class="nav-links">
+        <a href="#scaling-pattern">Scaling Pattern</a>
+        <a href="#partitioning">Vertical vs Horizontal</a>
+        <a href="#sharding-strategies">Sharding Strategies</a>
+        <a href="#migration-playbook">Migration Playbook</a>
+        <a href="#tradeoffs">Trade-Offs</a>
+        <a href="#consistent-hashing">Hash Ring Lab</a>
+        <a href="#virtual-nodes">Skew &amp; VNodes</a>
+        <a href="#cache-vs-db">Cache vs DB</a>
+        <a href="#videos">Videos</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <h1>Data Partitioning &amp; Consistent Hashing</h1>
+      <p>Complete interactive study guide covering scaling patterns, vertical vs. horizontal partitioning, sharding strategies, zero-downtime migration, architectural trade-offs, consistent hashing labs, virtual nodes, cache vs. persistent DB consistency, and video references.</p>
+      <div class="pill-row">
+        <span class="pill">Scaling Patterns</span>
+        <span class="pill">Sharding Strategies</span>
+        <span class="pill">Zero-Downtime Migration</span>
+        <span class="pill">Consistent Hashing Ring</span>
+        <span class="pill">Virtual Nodes (VNodes)</span>
+        <span class="pill">Cache vs Persistent DB</span>
+      </div>
+    </header>
+
+    <!-- SECTION 1: Choose the Scaling Pattern -->
+    <section id="scaling-pattern">
+      <h2>1. Choose the Scaling Pattern</h2>
+      <p class="subtitle">Before splitting data, confirm which bottleneck you are actually hitting.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="color: var(--accent); margin-bottom: 0.5rem;">Read-Heavy Bottleneck → Read Replica</h3>
+          <p style="font-size: 0.9rem; color: var(--muted);">Add a <strong>Read Replica</strong> (1 Primary for writes + 1 Replica for reads).</p>
+          <ul class="clean" style="margin-top: 0.65rem;">
+            <li><strong>No data splitting needed:</strong> Just route <code>SELECT</code> queries to the replica.</li>
+            <li><strong>Watch out:</strong> Handle replication lag for <em>read-your-writes</em> consistency (route critical reads right after a write to the Primary).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--amber); margin-bottom: 0.5rem;">Write / Storage Bottleneck → Split the Data</h3>
+          <p style="font-size: 0.9rem; color: var(--muted);">You must split data across <strong>2 independent primaries</strong> using one of two patterns:</p>
+          <ul class="clean" style="margin-top: 0.65rem;">
+            <li><strong>1. Vertical Partitioning (Functional Sharding):</strong> Split by feature/table. E.g., <code>DB1</code> holds <code>users</code>, <code>auth</code>, <code>profiles</code>; <code>DB2</code> holds <code>orders</code>, <code>transactions</code>, <code>invoices</code>.
+              <br/><span style="color:var(--green);">Pros:</span> Easy to reason about, keeps joins within each domain.
+              <br/><span style="color:var(--rose);">Cons:</span> Eventually a single hot table (e.g., <code>orders</code>) outgrows one DB anyway.</li>
+            <li><strong>2. Horizontal Partitioning (Sharding):</strong> Split by <em>rows</em> of the same schema across <code>DB1</code> and <code>DB2</code>.
+              <br/><span style="color:var(--green);">Pros:</span> Scales writes and storage nearly linearly; prepares you to go from <code>2 → N</code> DBs later.
+              <br/><span style="color:var(--rose);">Cons:</span> Cross-shard joins, distributed transactions, and resharding complexity.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Vertical vs Horizontal Partitioning Diagrams -->
+    <section id="partitioning">
+      <h2>2. Vertical vs Horizontal Partitioning (Visual Reference)</h2>
+      <p class="subtitle">Side-by-side reference splitting the same original table by <strong>columns</strong> (vertical) vs. by <strong>rows / ID ranges</strong> (horizontal sharding).</p>
+
+      <div class="grid-2">
+        <!-- Vertical Partitioning -->
+        <div class="card">
+          <h3 style="color: var(--accent); margin-bottom: 0.4rem;">Vertical Partitioning (Split by Columns)</h3>
+          <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem;">Separate frequently accessed or distinct domain columns into different databases: <strong>User Profile DB</strong> and <strong>Order DB</strong>.</p>
+          <svg viewBox="0 0 460 250" width="100%" role="img" aria-label="Vertical partitioning diagram">
+            <rect x="85" y="10" width="290" height="72" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="230" y="30" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">Original Table (Users &amp; Orders)</text>
+            <rect x="100" y="42" width="260" height="28" rx="5" fill="#1e293b" stroke="#334155"/>
+            <text x="230" y="61" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-family="monospace">user_id | name | email | order_data</text>
+            <path d="M 180 82 L 115 132" stroke="#38bdf8" stroke-width="2" fill="none" marker-end="url(#arrowBlue)"/>
+            <path d="M 280 82 L 345 132" stroke="#818cf8" stroke-width="2" fill="none" marker-end="url(#arrowIndigo)"/>
+            <defs>
+              <marker id="arrowBlue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#38bdf8"/></marker>
+              <marker id="arrowIndigo" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#818cf8"/></marker>
+            </defs>
+            <rect x="15" y="140" width="205" height="92" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="117" y="164" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">User Profile DB</text>
+            <rect x="30" y="176" width="175" height="26" rx="5" fill="#1e293b" stroke="#334155"/>
+            <text x="117" y="193" text-anchor="middle" fill="#f1f5f9" font-size="11" font-family="monospace">user_id | name | email</text>
+            <text x="117" y="220" text-anchor="middle" fill="#94a3b8" font-size="10.5">Fast profile lookups</text>
+            <rect x="240" y="140" width="205" height="92" rx="10" fill="#0f172a" stroke="#818cf8" stroke-width="1.5"/>
+            <text x="342" y="164" text-anchor="middle" fill="#818cf8" font-size="13" font-weight="700">Order DB</text>
+            <rect x="255" y="176" width="175" height="26" rx="5" fill="#1e293b" stroke="#334155"/>
+            <text x="342" y="193" text-anchor="middle" fill="#f1f5f9" font-size="11" font-family="monospace">user_id | order_data</text>
+            <text x="342" y="220" text-anchor="middle" fill="#94a3b8" font-size="10.5">High write/order volume</text>
+          </svg>
+        </div>
+
+        <!-- Horizontal Partitioning -->
+        <div class="card">
+          <h3 style="color: var(--green); margin-bottom: 0.4rem;">Horizontal Partitioning / Sharding (Split by Rows)</h3>
+          <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem;">Keep the <strong>same schema</strong> in every shard, but distribute rows across shards by ID range (or hash).</p>
+          <svg viewBox="0 0 460 250" width="100%" role="img" aria-label="Horizontal partitioning diagram">
+            <rect x="85" y="10" width="290" height="72" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+            <text x="230" y="30" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Original Table (All Rows)</text>
+            <rect x="100" y="42" width="260" height="28" rx="5" fill="#1e293b" stroke="#334155"/>
+            <text x="230" y="61" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-family="monospace">user_id | name | email | order_data</text>
+            <path d="M 180 82 L 115 132" stroke="#34d399" stroke-width="2" fill="none" marker-end="url(#arrowGreen)"/>
+            <path d="M 280 82 L 345 132" stroke="#fbbf24" stroke-width="2" fill="none" marker-end="url(#arrowAmber)"/>
+            <defs>
+              <marker id="arrowGreen" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34d399"/></marker>
+              <marker id="arrowAmber" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#fbbf24"/></marker>
+            </defs>
+            <rect x="15" y="140" width="205" height="92" rx="10" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+            <text x="117" y="164" text-anchor="middle" fill="#34d399" font-size="13" font-weight="700">Shard A</text>
+            <rect x="28" y="176" width="179" height="26" rx="5" fill="#1e293b" stroke="#334155"/>
+            <text x="117" y="193" text-anchor="middle" fill="#f1f5f9" font-size="11" font-family="monospace">user_id: 1 – 1,200,000</text>
+            <text x="117" y="220" text-anchor="middle" fill="#94a3b8" font-size="10.5">Same schema, subset of rows</text>
+            <rect x="240" y="140" width="205" height="92" rx="10" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+            <text x="342" y="164" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">Shard B</text>
+            <rect x="253" y="176" width="179" height="26" rx="5" fill="#1e293b" stroke="#334155"/>
+            <text x="342" y="193" text-anchor="middle" fill="#f1f5f9" font-size="11" font-family="monospace">user_id: 1,200,001+</text>
+            <text x="342" y="220" text-anchor="middle" fill="#94a3b8" font-size="10.5">Same schema, subset of rows</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: How to Split the Data (Sharding Strategies) -->
+    <section id="sharding-strategies">
+      <h2>3. How to Split the Data (Sharding Strategies)</h2>
+      <p class="subtitle">Pick a <strong>shard key</strong> (e.g., <code>user_id</code>, <code>tenant_id</code>, or <code>account_id</code>) so most queries hit a single DB.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.45rem;">1. Hash / Modulo Sharding</h3>
+          <p style="font-size: 0.85rem; margin-bottom: 0.5rem;"><code>hash(user_id) % 2</code></p>
+          <ul class="clean">
+            <li>Evenly distributes users and write load across <code>DB1</code> and <code>DB2</code>.</li>
+            <li><strong>Watch out:</strong> Going from <code>2 → 3</code> DBs later with <code>% N</code> moves almost all rows. Use <strong>Consistent Hashing</strong> or <strong>Virtual Shards</strong> (e.g., create <strong>1,024 logical shards/buckets</strong> mapped to 2 physical DBs now; later move half the logical buckets to <code>DB3</code>).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--green); font-size: 1.05rem; margin-bottom: 0.45rem;">2. Range-Based Sharding</h3>
+          <p style="font-size: 0.85rem; margin-bottom: 0.5rem;"><code>user_id 1..10M → DB1, 10M+ → DB2</code></p>
+          <ul class="clean">
+            <li>Simple routing and good for range queries.</li>
+            <li><strong>Watch out:</strong> Creates <strong>hotspots</strong> (all new signups hit <code>DB2</code> while <code>DB1</code> goes cold).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--purple); font-size: 1.05rem; margin-bottom: 0.45rem;">3. Directory / Lookup Table</h3>
+          <p style="font-size: 0.85rem; margin-bottom: 0.5rem;"><code>user_id → shard_id</code> (Redis / memory)</p>
+          <ul class="clean">
+            <li><strong>Pros:</strong> A small routing service/table maps users to shards, so you can move individual heavy users ("whales") to balance load.</li>
+            <li><strong>Cons:</strong> Extra lookup hop, and the lookup service becomes a critical dependency.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: Production Migration Playbook -->
+    <section id="migration-playbook">
+      <h2>4. Production Migration Playbook (Zero-Downtime Cutover)</h2>
+      <p class="subtitle">You cannot just <code>pg_dump</code> and switch in production without losing writes during the copy. Standard zero-downtime migration uses <strong>Expand &amp; Contract</strong> with <strong>Dual-Write + Backfill</strong>:</p>
+      <div class="step-list">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h3>Prepare <code>DB2</code> &amp; Routing Layer</h3>
+            <ul>
+              <li>Provision <code>DB2</code> with the same schema.</li>
+              <li>Add a routing abstraction in your app (or proxy like <strong>Vitess / ProxySQL</strong>) behind feature flags, currently routing 100% to <code>DB1</code>.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h3>Enable Dual-Writes (New / Updated Data)</h3>
+            <p>Whenever a write happens for a user whose shard key maps to <code>DB2</code>, write to both <code>DB1</code> (source of truth) and <code>DB2</code>—or use <strong>CDC</strong> (like <strong>Debezium</strong> reading <code>DB1</code>'s binlog/WAL) to stream changes into <code>DB2</code> asynchronously. CDC is safer than app-level dual-writes because it avoids partial-failure divergence.</p>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h3>Backfill Historical Data</h3>
+            <ul>
+              <li>Run a throttled background job to copy historical rows belonging to <code>DB2</code> from <code>DB1 → DB2</code> in batches (e.g., 1,000 rows at a time) so you don't saturate <code>DB1</code> IOPS.</li>
+              <li>Use <strong>idempotent upserts</strong> (<code>INSERT ... ON CONFLICT DO UPDATE / REPLACE</code>) so the backfill doesn't overwrite newer dual-writes/CDC events (compare <code>updated_at</code> or version numbers).</li>
+            </ul>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h3>Verify &amp; Shadow Read</h3>
+            <ul>
+              <li>Run a reconciliation / checksum job comparing row counts and hashes between <code>DB1</code> and <code>DB2</code> for <code>DB2</code>-owned keys.</li>
+              <li>Enable <strong>shadow reads</strong>: read from <code>DB1</code> (returned to user) and asynchronously read from <code>DB2</code> in the background, logging any mismatches.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h3>Cut Over Reads &amp; Writes</h3>
+            <ul>
+              <li>Gradually shift traffic (<code>1% → 10% → 50% → 100%</code> of <code>DB2</code>-mapped users) to read/write <code>DB2</code> as primary.</li>
+              <li>Keep <code>DB1</code> as a fallback (optional reverse-sync via CDC) briefly in case you need an instant rollback.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="step-item">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <h3>Clean Up</h3>
+            <p>Once <code>DB2</code> is stable at 100%, stop dual-writes / CDC and delete <code>DB2</code>-owned rows from <code>DB1</code> in throttled batches.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: Key Architectural Trade-Offs -->
+    <section id="tradeoffs">
+      <h2>5. Key Architectural Trade-Offs to Keep in Mind</h2>
+      <p class="subtitle">Essential constraints to plan for before splitting a single database.</p>
+      <div class="grid-2">
+        <div class="card">
+          <ul class="clean">
+            <li><strong>No cross-DB joins or foreign keys:</strong> Move joins into the application/service layer, or denormalize/replicate small reference tables (e.g., <code>countries</code>, <code>plans</code>) to both DBs.</li>
+            <li><strong>Distributed transactions:</strong> Avoid <strong>2-Phase Commit (2PC)</strong> on hot paths; design boundaries around the shard key so transactions stay within one DB, or use the <strong>Outbox + Saga</strong> pattern for cross-DB workflows.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <ul class="clean">
+            <li><strong>Auto-increment IDs collide:</strong> Switch from <code>SERIAL / AUTO_INCREMENT</code> to <strong>UUIDv7</strong>, <strong>Snowflake IDs</strong>, or per-DB offsets (odd IDs on <code>DB1</code>, even IDs on <code>DB2</code>) before splitting.</li>
+            <li><strong>Think ahead to <code>2 → N</code>:</strong> Even if you only have 2 DBs today, routing via virtual buckets (e.g., 256 logical shards split 128/128 across 2 physical DBs) makes the next split much easier.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: Interactive Consistent Hashing Ring + Deep Dive Notes -->
+    <section id="consistent-hashing">
+      <h2>6. Consistent Hashing — Deep Dive &amp; Interactive Lab</h2>
+      <p class="subtitle">Why <code>hash(key) % N</code> fails when scaling (<code>~67% to 75%</code> of data moves on <code>2 → 3</code> DBs) vs. Consistent Hashing moving only <code>~1/N</code> (<code>~33%</code>) from neighbors of the new node.</p>
+
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <h3 style="color: var(--accent); margin-bottom: 0.45rem;">How Consistent Hashing Works (Worked Example)</h3>
+        <p style="font-size: 0.9rem; color: var(--muted);">Imagine the output of a hash function (e.g., <strong>MurmurHash</strong> or <strong>SHA-1 mod 2<sup>32</sup></strong>) bent into a circle (the <strong>Hash Ring</strong>) from <code>0</code> to <code>2<sup>32</sup> - 1</code>:</p>
+        <div class="grid-2" style="margin-top: 0.75rem; align-items: center;">
+          <pre>        0 / 2^32
+           |
+   user_B •+• DB1 (pos 100)
+          / \
+         |   |
+ DB2 (300) •   • user_A (pos 150)
+          \ /
+           • user_C (pos 350)</pre>
+          <div>
+            <ol class="clean">
+              <li><strong>Place DBs on the ring:</strong> <code>hash("DB1") = 100</code>, <code>hash("DB2") = 300</code>.</li>
+              <li><strong>Place keys on the ring:</strong> <code>hash("user_A") = 150</code>, <code>hash("user_B") = 90</code>, <code>hash("user_C") = 350</code>.</li>
+              <li><strong>Find the owner (walk clockwise):</strong>
+                <br/>• <code>user_A (150)</code> → walks clockwise → hits <strong><code>DB2 (300)</code></strong>
+                <br/>• <code>user_C (350)</code> → wraps around <code>0</code> → hits <strong><code>DB1 (100)</code></strong>
+                <br/>• <code>user_B (90)</code> → walks clockwise → hits <strong><code>DB1 (100)</code></strong>
+              </li>
+            </ol>
+            <div class="callout">
+              <strong>What happens when <code>DB3</code> is added at position <code>200</code>?</strong><br/>
+              Only keys between <code>100</code> and <code>200</code> (like <code>user_A</code> at <code>150</code>) now hit <code>DB3</code> instead of <code>DB2</code>. <code>user_B</code> and <code>user_C</code> don't move at all.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="controls">
+          <button class="btn btn-primary" id="btnAddC">+ Add DB-C (3rd DB)</button>
+          <button class="btn btn-danger" id="btnRemoveC" style="display:none;">− Remove DB-C</button>
+          <label style="display:inline-flex; align-items:center; gap:0.45rem; font-size:0.88rem; margin-left:0.5rem;">
+            Virtual Nodes per DB: <strong id="vnodeVal" style="color:var(--accent);">1</strong>
+            <input type="range" id="vnodeSlider" min="1" max="6" value="1" />
+          </label>
+          <div style="display:flex; gap:0.4rem; margin-left:auto; flex-wrap:wrap;">
+            <input type="text" id="newKeyInput" placeholder="e.g. user:9001" />
+            <button class="btn" id="btnAddKey">Add Key</button>
+          </div>
+        </div>
+
+        <div class="lab-layout">
+          <div style="text-align:center;">
+            <svg id="hashRingSvg" viewBox="0 0 400 400" width="100%" style="max-width:390px;"></svg>
+            <p style="font-size:0.8rem; color:var(--muted); margin-top:0.25rem;">Each key walks <strong>clockwise</strong> to the first DB node (or virtual node) it encounters.</p>
+          </div>
+
+          <div>
+            <div class="stat-row">
+              <div class="stat-box">
+                <div class="val" id="statTotalKeys">0</div>
+                <div class="lbl">Total Keys</div>
+              </div>
+              <div class="stat-box">
+                <div class="val" id="statRingMoved" style="color:var(--green);">0</div>
+                <div class="lbl">Moved (Hash Ring)</div>
+              </div>
+              <div class="stat-box">
+                <div class="val" id="statModMoved" style="color:var(--rose);">0</div>
+                <div class="lbl">Moved (Modulo % N)</div>
+              </div>
+            </div>
+
+            <h4 style="margin: 1rem 0 0.6rem; font-size:0.95rem;">Key Distribution Across Databases</h4>
+            <div id="distBars"></div>
+
+            <h4 style="margin: 1.25rem 0 0.35rem; font-size:0.95rem;">Key Routing Table</h4>
+            <div style="max-height:210px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+              <table class="key-table">
+                <thead>
+                  <tr><th>Key</th><th>Hash Pos</th><th>Ring DB</th><th>Modulo DB</th><th>Status (Ring)</th></tr>
+                </thead>
+                <tbody id="keyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: The 2-DB Problem: Skew & Virtual Nodes -->
+    <section id="virtual-nodes">
+      <h2>7. The 2-DB Problem: Skew &amp; Virtual Nodes (vnodes)</h2>
+      <p class="subtitle">If you put only 1 point per DB on the ring with just 2 DBs, random hashes can create extreme imbalance.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3 style="color:var(--rose); font-size:1.05rem; margin-bottom:0.4rem;">Problem: Skew</h3>
+          <p style="font-size:0.88rem; color:var(--muted);">Suppose <code>hash("DB1") = 10</code> and <code>hash("DB2") = 50</code> (out of <code>360</code> or <code>2<sup>32</sup></code>). Then <code>DB2</code> owns <code>10 → 50</code> (<strong>~11%</strong> of users) while <code>DB1</code> owns <code>50 → 360 → 10</code> (<strong>~89%</strong> of users).</p>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--accent); font-size:1.05rem; margin-bottom:0.4rem;">Solution: 100–200 vnodes</h3>
+          <p style="font-size:0.88rem; color:var(--muted);">Instead of placing <code>DB1</code> once, place <strong>100–200 virtual tokens</strong> per physical DB: <code>hash("DB1#1") ... hash("DB1#200")</code> and <code>hash("DB2#1") ... hash("DB2#200")</code>. Both DBs get <strong>~50%</strong> of the ring even with only 2 physical DBs.</p>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--green); font-size:1.05rem; margin-bottom:0.4rem;">Smooth Scaling &amp; Weights</h3>
+          <p style="font-size:0.88rem; color:var(--muted);">When adding <code>DB3</code>, it steals small slices from both <code>DB1</code> and <code>DB2</code> evenly. If <code>DB3</code> has <strong>2× RAM/CPU</strong>, give it <strong>400 vnodes</strong> instead of 200.</p>
+        </div>
+      </div>
+      <div class="callout">
+        <strong>Implementation note:</strong> In code, the ring is usually just a sorted array / <code>TreeMap</code> of <code>(ring_position → db_id)</code>, and lookup is a fast <strong><code>O(log V)</code> binary search</strong> (<code>upper_bound</code> / <code>ceilingEntry</code>, wrapping to index <code>0</code> if past the end).
+      </div>
+    </section>
+
+    <!-- SECTION 8: Important Catch: Caches vs. Persistent Databases -->
+    <section id="cache-vs-db">
+      <h2>8. Important Catch: Caches vs. Persistent Databases</h2>
+      <p class="subtitle">Consistent hashing behaves very differently for ephemeral caches compared to persistent databases.</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="color:var(--amber); margin-bottom:0.5rem;">Caches (Redis / Memcached) — Trivial</h3>
+          <p style="font-size:0.9rem; color:var(--muted); margin-bottom:0.65rem;">If <code>DB3</code> joins and takes over <code>user_A</code>, the app asks <code>DB3</code>, gets a <strong>cache miss</strong>, fetches from the source of truth, and populates <code>DB3</code>. Done.</p>
+          <ul class="clean">
+            <li><strong>Cache-Aside Invalidation:</strong> On write, update the persistent DB first, then delete the cache key so the next read fetches fresh data instead of stale values.</li>
+            <li><strong>Local vs Distributed Cache:</strong> Local caches are fastest but hard to invalidate across multiple app servers; Redis keeps one shared source of cached truth.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="color:var(--purple); margin-bottom:0.5rem;">Persistent DBs (Cassandra, DynamoDB, Vitess)</h3>
+          <p style="font-size:0.9rem; color:var(--muted); margin-bottom:0.65rem;">You <strong>cannot</strong> just drop <code>DB3</code> onto the live ring and start querying it, because <code>DB3</code> doesn't have <code>user_A</code>'s historical rows yet!</p>
+          <ol class="clean">
+            <li><strong>Transition phase:</strong> <code>DB2</code> still serves reads/writes while streaming affected vnode ranges to <code>DB3</code>, plus dual-writing / CDC for incoming writes.</li>
+            <li><strong>Atomic ownership flip:</strong> Only after <code>DB3</code> finishes backfilling those ranges does the ring atomically flip ownership of those vnodes to <code>DB3</code>.</li>
+          </ol>
+          <div class="callout callout-amber">
+            <strong>Routing consistency:</strong> All app servers (or a central proxy/router) must agree on the current ring state; otherwise App Server 1 writes <code>user_A</code> to <code>DB2</code> while App Server 2 reads <code>user_A</code> from <code>DB3</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 9: Video References -->
+    <section id="videos">
+      <h2>9. Video References &amp; Study Playlist</h2>
+      <p class="subtitle">All 7 reference videos from <strong>Backend With Sushil</strong> arranged in logical study order—from scalability fundamentals to sharding, consistent hashing, virtual nodes, and caching.</p>
+      <div class="video-grid" id="videoGrid"></div>
+    </section>
+  </main>
+
+  <footer>
+    Self-contained HTML study guide — ready to host directly on GitHub Pages as <code>index.html</code>.
+  </footer>
+
+  <script>
+    // ---------- Consistent Hashing Lab ----------
+    const DB_COLORS = {
+      'DB-A': '#38bdf8',
+      'DB-B': '#34d399',
+      'DB-C': '#fbbf24'
+    };
+
+    let activeDbs = ['DB-A', 'DB-B'];
+    let vnodesPerDb = 1;
+    let keys = [
+      'user:101', 'user:204', 'user:309', 'user:412',
+      'order:55', 'order:88', 'session:a1', 'session:b7',
+      'cart:12', 'cart:94', 'item:700', 'item:815'
+    ];
+    let prevRingMap = null;
+    let prevModMap = null;
+
+    function simpleHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return Math.abs(h) % 360;
+    }
+
+    function buildRing() {
+      const nodes = [];
+      for (const db of activeDbs) {
+        for (let v = 1; v <= vnodesPerDb; v++) {
+          const label = vnodesPerDb === 1 ? db : `${db}#${v}`;
+          const pos = simpleHash(`${db}-vnode-${v * 37}`);
+          nodes.push({ db, label, pos });
+        }
+      }
+      nodes.sort((a, b) => a.pos - b.pos);
+      return nodes;
+    }
+
+    function assignRing(pos, nodes) {
+      for (const n of nodes) {
+        if (n.pos >= pos) return n.db;
+      }
+      return nodes[0].db;
+    }
+
+    function assignMod(pos, dbs) {
+      return dbs[pos % dbs.length];
+    }
+
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = (angleDeg - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function renderLab() {
+      const nodes = buildRing();
+      const ringMap = {};
+      const modMap = {};
+      const counts = {};
+      activeDbs.forEach(db => counts[db] = 0);
+
+      let ringMoved = 0;
+      let modMoved = 0;
+
+      const keyEntries = keys.map(k => {
+        const pos = simpleHash(k);
+        const rDb = assignRing(pos, nodes);
+        const mDb = assignMod(pos, activeDbs);
+        ringMap[k] = rDb;
+        modMap[k] = mDb;
+        counts[rDb]++;
+        const movedRing = prevRingMap && prevRingMap[k] && prevRingMap[k] !== rDb;
+        const movedMod = prevModMap && prevModMap[k] && prevModMap[k] !== mDb;
+        if (movedRing) ringMoved++;
+        if (movedMod) modMoved++;
+        return { key: k, pos, rDb, mDb, movedRing };
+      });
+
+      document.getElementById('statTotalKeys').textContent = keys.length;
+      document.getElementById('statRingMoved').textContent = prevRingMap ? ringMoved : '0';
+      document.getElementById('statModMoved').textContent = prevModMap ? modMoved : '0';
+
+      const svg = document.getElementById('hashRingSvg');
+      const cx = 200, cy = 200, r = 148;
+      let svgHtml = `
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#334155" stroke-width="6" />
+        <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="600">0° – 360°</text>
+        <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#64748b" font-size="11">Hash Ring</text>
+      `;
+
+      keyEntries.forEach(e => {
+        const p = polarToCartesian(cx, cy, r - 20, e.pos);
+        const color = DB_COLORS[e.rDb] || '#fff';
+        const stroke = e.movedRing ? '#fbbf24' : '#0f172a';
+        const sw = e.movedRing ? 2.5 : 1.5;
+        svgHtml += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${e.movedRing ? 6 : 4.5}" fill="${color}" stroke="${stroke}" stroke-width="${sw}"><title>${e.key} (${e.pos}°) → ${e.rDb}</title></circle>`;
+      });
+
+      nodes.forEach(n => {
+        const p = polarToCartesian(cx, cy, r, n.pos);
+        const lp = polarToCartesian(cx, cy, r + 26, n.pos);
+        const color = DB_COLORS[n.db];
+        svgHtml += `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="${color}" stroke="#0f172a" stroke-width="2"/>
+          <text x="${lp.x.toFixed(1)}" y="${lp.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${color}" font-size="11" font-weight="700">${n.label}</text>
+        `;
+      });
+      svg.innerHTML = svgHtml;
+
+      const barsEl = document.getElementById('distBars');
+      barsEl.innerHTML = activeDbs.map(db => {
+        const pct = keys.length ? Math.round((counts[db] / keys.length) * 100) : 0;
+        return `
+          <div class="dist-bar-wrap">
+            <div class="dist-bar-head">
+              <strong style="color:${DB_COLORS[db]}">${db}</strong>
+              <span>${counts[db]} keys (${pct}%)</span>
+            </div>
+            <div class="dist-bar-bg">
+              <div class="dist-bar-fill" style="width:${pct}%; background:${DB_COLORS[db]};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const tbody = document.getElementById('keyTableBody');
+      tbody.innerHTML = keyEntries.map(e => `
+        <tr>
+          <td><code>${e.key}</code></td>
+          <td>${e.pos}°</td>
+          <td style="color:${DB_COLORS[e.rDb]}; font-weight:600;">${e.rDb}</td>
+          <td style="color:${DB_COLORS[e.mDb]};">${e.mDb}</td>
+          <td>${prevRingMap ? (e.movedRing ? '<span class="badge badge-migrated">Moved</span>' : '<span class="badge badge-stayed">Stayed</span>') : '<span class="badge badge-stayed">Initial</span>'}</td>
+        </tr>
+      `).join('');
+
+      prevRingMap = ringMap;
+      prevModMap = modMap;
+    }
+
+    document.getElementById('btnAddC').addEventListener('click', () => {
+      if (!activeDbs.includes('DB-C')) {
+        activeDbs.push('DB-C');
+        document.getElementById('btnAddC').style.display = 'none';
+        document.getElementById('btnRemoveC').style.display = 'inline-flex';
+        renderLab();
+      }
+    });
+    document.getElementById('btnRemoveC').addEventListener('click', () => {
+      activeDbs = activeDbs.filter(d => d !== 'DB-C');
+      document.getElementById('btnAddC').style.display = 'inline-flex';
+      document.getElementById('btnRemoveC').style.display = 'none';
+      renderLab();
+    });
+    document.getElementById('vnodeSlider').addEventListener('input', (e) => {
+      vnodesPerDb = parseInt(e.target.value, 10);
+      document.getElementById('vnodeVal').textContent = vnodesPerDb;
+      renderLab();
+    });
+    document.getElementById('btnAddKey').addEventListener('click', () => {
+      const inp = document.getElementById('newKeyInput');
+      const val = inp.value.trim();
+      if (val && !keys.includes(val)) {
+        keys.unshift(val);
+        inp.value = '';
+        renderLab();
+      }
+    });
+
+    renderLab();
+
+    // ---------- Video References ----------
+    const videos = [
+      {
+        badge: 'EP 01',
+        duration: '16:35',
+        id: 'DWa4M6IxniE',
+        url: 'https://youtu.be/DWa4M6IxniE',
+        title: 'Scalability in System Design Explained | Vertical vs Horizontal Scaling',
+        desc: 'Why applications need to scale, limits of vertical scaling, horizontal scaling with load balancers, and identifying bottlenecks.'
+      },
+      {
+        badge: 'EP 05',
+        duration: '17:16',
+        id: 'sZVQxMnCFlM',
+        url: 'https://youtu.be/sZVQxMnCFlM',
+        title: 'Database Scaling in System Design | Vertical vs Horizontal Scaling',
+        desc: 'Why databases become bottlenecks, why scaling databases is harder than app servers, and intro to replication & sharding.'
+      },
+      {
+        badge: 'EP 06',
+        duration: '27:47',
+        id: 'H-UqWeOHlFs',
+        url: 'https://youtu.be/H-UqWeOHlFs',
+        title: 'Database Replication Explained | Sync vs Async, Replication Lag & Failover',
+        desc: 'Primary vs Replica routing, replication lag, read-after-write consistency, failover, quorums, and why replicas do not replace backups.'
+      },
+      {
+        badge: 'EP 07',
+        duration: '33:46',
+        id: 'KtDsGx_Zq3g',
+        url: 'https://youtu.be/KtDsGx_Zq3g',
+        title: 'Database Partitioning vs Sharding vs Replication Explained',
+        desc: 'Practical partitioning vs sharding vs replication breakdown with MySQL partitioning syntax, shard keys, hot shards, and cross-shard queries.'
+      },
+      {
+        badge: 'Hashing Part 1',
+        duration: '10:28',
+        id: 'rs7N12RY02I',
+        url: 'https://youtu.be/rs7N12RY02I',
+        title: 'Why Adding 1 Database Can Move Millions of Records? | Consistent Hashing',
+        desc: 'Why traditional modulo sharding triggers massive data migration when adding a node, and how the hash ring minimizes movement.'
+      },
+      {
+        badge: 'VNodes Part 2',
+        duration: '07:07',
+        id: 'wJNwCDIBE0w',
+        url: 'https://youtu.be/wJNwCDIBE0w',
+        title: 'Consistent Hashing Is NOT Perfect | Virtual Nodes Explained',
+        desc: 'Uneven load distribution on basic hash rings and how Virtual Nodes (VNodes) balance traffic across database servers.'
+      },
+      {
+        badge: 'EP 08',
+        duration: '32:54',
+        id: 'DFFPyurHWEE',
+        url: 'https://youtu.be/DFFPyurHWEE',
+        title: 'Caching in System Design Explained | Redis, Cache Hit/Miss & Cache-Aside',
+        desc: 'Cache vs persistent DB, Redis, local vs distributed cache, TTL, cache invalidation, stale data, and read-heavy vs write-heavy systems.'
+      }
+    ];
+
+    document.getElementById('videoGrid').innerHTML = videos.map(v => `
+      <div class="video-card">
+        <div class="video-embed">
+          <iframe
+            loading="lazy"
+            src="https://www.youtube.com/embed/${v.id}"
+            title="${v.title}"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen>
+          </iframe>
+        </div>
+        <div class="video-body">
+          <div class="video-meta">
+            <span class="pill" style="padding:0.15rem 0.55rem; font-size:0.75rem;">${v.badge}</span>
+            <span>${v.duration}</span>
+          </div>
+          <div class="video-title">${v.title}</div>
+          <div class="video-desc">${v.desc}</div>
+          <div class="video-footer">
+            <span style="font-size:0.78rem; color:var(--muted);">Backend With Sushil</span>
+            <a class="btn" style="padding:0.35rem 0.7rem; font-size:0.8rem;" href="${v.url}" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  </script>
 </body>
 </html>
